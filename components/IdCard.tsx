@@ -34,6 +34,9 @@ export function IdCard() {
       l.setAttribute("x2", String(180 + x));
       l.setAttribute("y2", String(62 + y));
     });
+    root.current?.querySelectorAll<SVGGElement>("[data-strap-loop]").forEach((g) => {
+      g.setAttribute("transform", `translate(${x} ${y})`);
+    });
   };
 
   useGSAP(() => {
@@ -76,16 +79,21 @@ export function IdCard() {
   return (
     <div ref={root} className="relative z-20 mx-auto h-[640px] w-[360px] max-w-full select-none">
       <svg aria-hidden="true" viewBox="0 0 360 660" className="pointer-events-none absolute left-1/2 top-0 h-[660px] w-[360px] -translate-x-1/2 overflow-visible max-md:[clip-path:inset(0_-100%_-100%_-100%)]">
-        <g className="blur-[5px]">
+        <g className="blur-[5px] max-md:hidden">
           <line data-strap x1="100" y1="-130" x2="180" y2="62" className="stroke-accent/35" strokeWidth="20" />
           <line data-strap x1="260" y1="-130" x2="180" y2="62" className="stroke-accent/25" strokeWidth="20" />
         </g>
-        <line data-strap x1="100" y1="-130" x2="180" y2="62" className="stroke-accent/80" strokeWidth="14" />
-        <line data-strap x1="260" y1="-130" x2="180" y2="62" className="stroke-accent/50" strokeWidth="14" />
-        <line data-strap x1="100" y1="-130" x2="180" y2="62" stroke="#0a1026" strokeWidth="10" />
-        <line data-strap x1="260" y1="-130" x2="180" y2="62" stroke="#0a1026" strokeWidth="10" />
-        <line data-strap x1="100" y1="-130" x2="180" y2="62" className="stroke-accent/80" strokeWidth="1.5" strokeDasharray="5 9" />
-        <line data-strap x1="260" y1="-130" x2="180" y2="62" className="stroke-accent/60" strokeWidth="1.5" strokeDasharray="5 9" />
+        <line data-strap x1="100" y1="-130" x2="180" y2="62" className="stroke-accent/80 max-md:hidden" strokeWidth="14" />
+        <line data-strap x1="260" y1="-130" x2="180" y2="62" className="stroke-accent/50 max-md:hidden" strokeWidth="14" />
+        <line data-strap x1="100" y1="-130" x2="180" y2="62" stroke="#0a1026" strokeWidth="10" className="max-md:hidden" />
+        <line data-strap x1="260" y1="-130" x2="180" y2="62" stroke="#0a1026" strokeWidth="10" className="max-md:hidden" />
+        <line data-strap x1="100" y1="-130" x2="180" y2="62" className="stroke-accent/80 max-md:hidden" strokeWidth="1.5" strokeDasharray="5 9" />
+        <line data-strap x1="260" y1="-130" x2="180" y2="62" className="stroke-accent/60 max-md:hidden" strokeWidth="1.5" strokeDasharray="5 9" />
+        <g data-strap-loop className="hidden max-md:block">
+          <ellipse cx="180" cy="37" rx="18" ry="25" fill="none" stroke="var(--color-accent)" strokeWidth="8" opacity=".3" />
+          <ellipse cx="180" cy="37" rx="18" ry="25" fill="none" stroke="var(--color-accent)" strokeWidth="4" />
+          <ellipse cx="180" cy="37" rx="18" ry="25" fill="none" stroke="#0a1026" strokeWidth="2" />
+        </g>
       </svg>
 
       <div ref={card} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}

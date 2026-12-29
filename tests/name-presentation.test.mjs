@@ -31,3 +31,12 @@ test("ID Card interactions, portrait reveal, lanyard and clip remain intact", ()
   assert.match(card, /data-strap/);
   assert.match(card, /clip-metal/);
 });
+
+test("Hero tongue sits behind the heading letters and is hidden from assistive tech", () => {
+  const hero = readFileSync(new URL("../components/Hero.tsx", import.meta.url), "utf8");
+  const reveal = readFileSync(new URL("../components/CardReveal.tsx", import.meta.url), "utf8");
+  assert.match(hero, /<VenomTongue \/>/);
+  assert.match(hero, /<h1 aria-label="Mohamed Saqr" className="relative z-20/);
+  assert.match(reveal, /data-tongue aria-hidden="true"[^>]*z-10[^>]*motion-reduce:hidden/);
+  assert.match(reveal, /createSymbiote\(canvas, "sweep"\)/);
+});

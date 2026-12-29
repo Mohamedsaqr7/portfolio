@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 const tips: Record<string, string> = {
   home: "Hi, I'm Byte. Pull my ID card, or click it to flip.",
   work: "Seven apps. Click a phone to spin it.",
-  skills: "Go on, pop a bubble.",
+  skills: "Go on, pop a bubble. Ask me about AI tools too.",
   journey: "Scroll to draw the timeline.",
   about: "The short version of Mohamed.",
   contact: "Email is the fastest way to reach him.",
@@ -18,6 +18,7 @@ const answers = [
   { q: "What are his skills?", keys: ["skill", "tech", "stack", "flutter"], a: "Flutter, Dart, Bloc and Cubit, Clean Architecture, Firebase, SQLite, Google Maps.", to: "skills" },
   { q: "Experience?", keys: ["experience", "job", "study", "degree"], a: "Flutter developer at TechnoWebMasr since April 2026, freelance since 2024, CS degree 2024.", to: "journey" },
   { q: "How do I contact him?", keys: ["contact", "email", "hire", "cv"], a: "Email mmdsakr942@gmail.com. The CV button is at the top.", to: "contact" },
+  { q: "Does he use AI tools?", keys: ["ai tool", "use ai", "using ai", "claude", "chatgpt", "opencode", "automation", "الذكاء", "ذكاء", "الai"], a: "Yes — he uses AI tools (Claude, ChatGPT, OpenCode) in his daily Flutter workflow: scaffolding, debugging, code review, tests and docs, while owning the architecture and final code.", to: "skills" },
 ];
 
 export function Bot() {

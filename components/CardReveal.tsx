@@ -28,7 +28,7 @@ const fbm = (x: number, y: number) => noise(x, y) * 0.55 + noise(x * 2.1, y * 2.
  * Each frame only compares that map with the progress, so it stays cheap on phones.
  * progress 0 = fully covered, 1 = fully gone; it also runs in reverse to close in.
  */
-export function createSymbiote(canvas: HTMLCanvasElement) {
+export function createSymbiote(canvas: HTMLCanvasElement, mode: "radial" | "sweep" = "radial") {
   const w = (canvas.width = canvas.clientWidth);
   const h = (canvas.height = canvas.clientHeight);
   const ctx = canvas.getContext("2d")!;
@@ -46,7 +46,14 @@ export function createSymbiote(canvas: HTMLCanvasElement) {
       const r = Math.hypot(wx - cx, wy - cy) / far;
       const a = Math.atan2(wy - cy, wx - cx);
       const finger = Math.pow(Math.abs(Math.sin(a * 6.5 + fbm(wx / 55, wy / 55) * 4)), 10);
-      leave[y * w + x] = r * 0.72 + (fbm(wx / 26, wy / 26) - 0.5) * 0.3 + finger * 0.3 * Math.min(1, r * 2.2) + 0.1;
+      if (mode === "sweep") {
+        // Left to right, slightly tilted. Horizontal fingers cling on after the front has passed.
+        const nx = x / w, ny = y / h;
+        const cling = Math.pow(Math.abs(Math.sin(ny * 11 + fbm(wx / 60, wy / 40) * 5)), 9);
+        leave[y * w + x] = 0.2 + nx * 0.8 + (1 - ny) * 0.14 + (fbm(wx / 26, wy / 26) - 0.5) * 0.22 + cling * 0.16 * nx;
+      } else {
+        leave[y * w + x] = r * 0.72 + (fbm(wx / 26, wy / 26) - 0.5) * 0.3 + finger * 0.3 * Math.min(1, r * 2.2) + 0.1;
+      }
       vein[y * w + x] = Math.pow(1 - Math.abs(fbm(wx / 17, wy / 30) * 2 - 1), 9);
     }
   }
@@ -86,7 +93,7 @@ export function createSymbiote(canvas: HTMLCanvasElement) {
     }
     ctx.putImageData(image, 0, 0);
 
-    for (const s of drops) {
+    for (const s of mode === "sweep" ? [] : drops) {
       const t = (progress - s.born) / 0.28;
       if (t <= 0 || t >= 1) continue;
       const r = (s.born * 1.1 + t * 0.35) * far;
@@ -100,6 +107,97 @@ export function createSymbiote(canvas: HTMLCanvasElement) {
   };
 }
 
+
+/* ---------- the tongue: an original black liquid shape that slides behind the letters ---------- */
+
+/** Path the tongue follows, in name-box units (0..1 across and down). It starts behind the "S", licks out below the name, then climbs across it. */
+const ROUTE: [number, number][] = [[0.03, 0.88], [0.09, 1.07], [0.22, 1.13], [0.4, 0.98], [0.55, 0.76], [0.7, 0.72], [0.84, 0.56], [0.95, 0.38], [1.02, 0.28]];
+
+export function routePoint(s: number): [number, number] {
+  const n = ROUTE.length - 1;
+  const f = Math.min(Math.max(s, 0), 1) * n;
+  const i = Math.min(n - 1, Math.floor(f));
+  const t = f - i;
+  const a = ROUTE[Math.max(0, i - 1)], b = ROUTE[i], c = ROUTE[i + 1], d = ROUTE[Math.min(n, i + 2)];
+  const cr = (k: 0 | 1) => 0.5 * (2 * b[k] + (-a[k] + c[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * t * t * t);
+  return [cr(0), cr(1)];
+}
+
+/** Canvas sits 4% past each side, 10% above and 26% below the name box. */
+const toCanvas = (u: number, v: number, cw: number, ch: number): [number, number] => [((u + 0.04) / 1.08) * cw, ((v + 0.1) / 1.36) * ch];
+
+export function createTongue(canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext("2d")!;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const N = 72;
+  return (head: number, time: number) => {
+    const cw = canvas.clientWidth, ch = canvas.clientHeight;
+    if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+    if (head <= 0.003) return;
+
+    const boxH = ch / 1.36;
+    const base = Math.max(11, boxH * 0.115) * (0.35 + 0.65 * Math.min(1, head / 0.2));
+    const left: number[][] = [], right: number[][] = [], mid: number[][] = [], top: number[][] = [];
+    for (let k = 0; k <= N; k++) {
+      const r = k / N;
+      const s = head * r;
+      const [x, y] = toCanvas(...routePoint(s), cw, ch);
+      const [x2, y2] = toCanvas(...routePoint(Math.min(1, s + 0.004)), cw, ch);
+      const [x1, y1] = toCanvas(...routePoint(Math.max(0, s - 0.004)), cw, ch);
+      const tx = x2 - x1, ty = y2 - y1, len = Math.hypot(tx, ty) || 1;
+      const nx = -ty / len, ny = tx / len;
+      const wave = Math.sin(s * 17 - time * 6.5) * boxH * 0.03 * Math.min(1, s * 9) * (0.35 + 0.65 * r);
+      const cx = x + nx * wave, cy = y + ny * wave;
+      const w = base * (0.45 + 0.55 * (1 - r * r)) * Math.pow(Math.max(0, 1 - Math.pow(r, 3.2)), 0.55) * (1 + 0.13 * Math.sin(r * 11 - time * 8));
+      left.push([cx + nx * w * 0.5, cy + ny * w * 0.5]);
+      right.push([cx - nx * w * 0.5, cy - ny * w * 0.5]);
+      mid.push([cx, cy]);
+      top.push([cx - nx * w * 0.2, cy - ny * w * 0.2]);
+    }
+
+    const first = mid[0], last = mid[N];
+    const body = ctx.createLinearGradient(first[0], first[1], last[0], last[1]);
+    body.addColorStop(0, "#0c0818");
+    body.addColorStop(0.55, "#241548");
+    body.addColorStop(1, "#3a2380");
+    const outline = () => {
+      ctx.beginPath();
+      ctx.moveTo(left[0][0], left[0][1]);
+      for (const p of left) ctx.lineTo(p[0], p[1]);
+      for (let k = N; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
+      ctx.closePath();
+    };
+
+    ctx.save();
+    ctx.shadowColor = "rgb(130 150 255 / .7)";
+    ctx.shadowBlur = 20;
+    outline();
+    ctx.fillStyle = body;
+    ctx.fill();
+    ctx.restore();
+
+    // glossy highlight along the upper side, thicker toward the base
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (let k = 3; k < N * 0.86; k++) (k === 3 ? ctx.moveTo : ctx.lineTo).call(ctx, top[k][0], top[k][1]);
+    ctx.strokeStyle = "rgb(205 218 255 / .45)";
+    ctx.lineWidth = Math.max(1.5, base * 0.14);
+    ctx.stroke();
+
+    // thin rim light
+    outline();
+    ctx.strokeStyle = "rgb(150 185 255 / .75)";
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  };
+}
+
 /* ---------- markup ---------- */
 
 /** Put this over the image or heading. It never touches the image itself. */
@@ -110,6 +208,11 @@ export function VenomLayers({ covered = true }: { covered?: boolean }) {
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 bg-[linear-gradient(125deg,rgb(255_255_255/.12),transparent_32%,transparent_72%,rgb(150_180_255/.07))]" />
     </>
   );
+}
+
+/** Sits behind the heading letters (z-10) and under the cover (z-30), so the tongue only shows where the cover is gone or outside the name box. */
+export function VenomTongue() {
+  return <canvas data-tongue aria-hidden="true" className="pointer-events-none absolute -inset-x-[4%] -top-[10%] -bottom-[26%] z-10 h-[136%] w-[108%] motion-reduce:hidden" />;
 }
 
 /** The name, with a pane of glass that forms behind it. Takes the same space as plain text. */
@@ -205,7 +308,11 @@ export function useCardReveal(scope: RefObject<HTMLElement | null>) {
   );
 }
 
-/** Venom reveal for the "Mohamed Saqr" heading: liquid covers it, then retreats to unveil it. */
+/**
+ * Hero name: it starts under black liquid. A tongue slides out from behind the name,
+ * climbs across the letters and the liquid peels away ahead of it, then the tongue
+ * pulls back behind the name. The heading text is never moved or restyled for good.
+ */
 export function useHeroVenom(scope: RefObject<HTMLElement | null>) {
   useGSAP(
     () => {
@@ -213,21 +320,55 @@ export function useHeroVenom(scope: RefObject<HTMLElement | null>) {
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         const q = gsap.utils.selector(scope);
         const canvas = q("[data-symbiote]")[0] as HTMLCanvasElement | undefined;
-        if (!canvas) return;
-        const draw = createSymbiote(canvas);
-        const liquid = { p: 0 };
-        draw(liquid.p);
+        const tongueCanvas = q("[data-tongue]")[0] as HTMLCanvasElement | undefined;
+        if (!canvas || !tongueCanvas) return;
+        const drawCover = createSymbiote(canvas, "sweep");
+        const drawTongue = createTongue(tongueCanvas);
         canvas.style.background = "transparent";
+
+        const box = (scope.current as HTMLElement).getBoundingClientRect();
+        const letters = q(".letter").map((el) => {
+          const r = (el as HTMLElement).getBoundingClientRect();
+          return { el: el as HTMLElement, u: (r.left + r.width / 2 - box.left) / box.width, hit: false };
+        });
+
+        const s = { head: 0, p: 0, t: 0 };
+        const paint = () => {
+          drawCover(s.p);
+          drawTongue(s.head, s.t);
+        };
+        paint();
+
+        // the liquid peels away a little ahead of the tip
+        const follow = () => {
+          const [u, v] = routePoint(s.head);
+          s.p = Math.max(s.p, (0.256 + 0.8 * u + 0.14 * (1 - v)) / 1.4);
+          const tip = u + 0.01;
+          for (const l of letters) {
+            if (l.hit || tip < l.u) continue;
+            l.hit = true;
+            l.el.style.transition = "none";
+            gsap.fromTo(l.el, { yPercent: 0 }, { yPercent: -6, duration: 0.16, yoyo: true, repeat: 1, ease: "sine.out", onComplete: () => { l.el.style.transition = ""; gsap.set(l.el, { clearProps: "transform" }); } });
+          }
+          paint();
+        };
 
         const tl = gsap
           .timeline({ paused: true })
-          .to(liquid, { p: 1.05, duration: 2.4, ease: "sine.inOut", onUpdate: () => draw(liquid.p) })
-          .set(canvas, { display: "none" });
+          .to(s, { t: 8, duration: 8, ease: "none", onUpdate: paint }, 0)
+          .to(s, { head: 0.2, duration: 0.9, ease: "power2.out", onUpdate: follow }, 0.5)
+          .to(s, { head: 1, duration: 2.3, ease: "power1.inOut", onUpdate: follow }, 1.75)
+          .to(s, { p: 1.05, duration: 0.7, ease: "power1.out", onUpdate: paint }, 3.8)
+          .to(s, { head: 0, duration: 1.1, ease: "power3.in", onUpdate: paint }, 4.2)
+          .set([canvas, tongueCanvas], { display: "none" });
 
         const stopWait = afterSplash(() => tl.play(), T.heroVenomDelay);
         return () => {
           stopWait();
           tl.kill();
+          gsap.set(letters.map((l) => l.el), { clearProps: "transform" });
+          canvas.style.display = "";
+          tongueCanvas.style.display = "";
         };
       });
       return () => mm.revert();

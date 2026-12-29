@@ -89,3 +89,18 @@ html[data-theme="light"] .sky { opacity: .2; }
 .drift { animation: drift 24s ease-in-out infinite alternate; }
 @keyframes drift { to { transform: scale(1.08) translateX(-1.5%); } }
 @media (prefers-reduced-motion: reduce) { .drift { animation: none; } }
+
+/* What I do: cards respond to hover and keyboard focus. Motion is dropped for reduced-motion and touch. */
+.service { position: relative; overflow: hidden; transition: transform .35s cubic-bezier(.2,.7,.2,1), border-color .3s, background-color .3s; }
+.service::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--color-accent); transform: scaleX(0); transform-origin: left; transition: transform .5s cubic-bezier(.2,.7,.2,1); }
+.service [data-num] { display: inline-block; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+.service li { transition: border-color .3s, background-color .3s, color .3s; }
+.service:hover, .service:focus-within { border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 6%, var(--color-panel)); }
+.service:hover::before, .service:focus-within::before { transform: scaleX(1); }
+.service:hover li, .service:focus-within li { border-color: color-mix(in srgb, var(--color-accent) 55%, transparent); }
+.service li:hover { background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .service:hover { transform: translateY(-4px); }
+  .service:hover [data-num] { transform: translateX(8px); }
+}
+@media (prefers-reduced-motion: reduce) { .service, .service::before, .service [data-num], .service li { transition: none; } }

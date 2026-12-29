@@ -12,7 +12,7 @@ export function Bubbles() {
       .fromTo(e.currentTarget, { scale: 0 }, { scale: 1, autoAlpha: 1, duration: 0.5, ease: "back.out(2)" }, "+=0.8");
   };
   return (
-    <div className="mt-10">
+    <div className="mt-16">
       <p className="text-sm text-muted">Pop a bubble.</p>
       <ul className="mt-4 flex flex-wrap items-center gap-4">
         {skills.map((s, i) => (

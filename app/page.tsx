@@ -13,9 +13,24 @@ import { projects } from "@/lib/projects";
 
 
 const services = [
-  ["Real-time and location", "Live maps, driver and rider positions, status updates that arrive without a refresh."],
-  ["Offline-first data", "SQLite on the device, so the app keeps working with no signal. Sales and receipts included."],
-  ["Existing codebases", "I take over existing Flutter projects and fix location race conditions, null-state crashes and Android release build failures."],
+  {
+    title: "Real-time and location",
+    text: "Live vehicle and driver positions, ride requests and status changes that arrive without a refresh.",
+    seen: "Alfursan Tracking, Venus Ride",
+    tags: ["Google Maps", "Geolocator", "Firebase Realtime DB", "Geofencing"],
+  },
+  {
+    title: "Offline-first data",
+    text: "Sales, receipts and stock live on the device, so the app keeps working with no signal.",
+    seen: "Digital Accountant",
+    tags: ["SQLite", "Secure Storage", "Bluetooth / Wi-Fi printing"],
+  },
+  {
+    title: "Existing codebases",
+    text: "I take over live Flutter projects and fix location race conditions, null-state crashes and Android release build failures.",
+    seen: "Production apps at TechnoWebMasr",
+    tags: ["Gradle", "Crash fixes", "Clean Architecture"],
+  },
 ];
 
 const heading = "text-sm font-normal uppercase tracking-[0.25em] text-accent";
@@ -42,16 +57,29 @@ export default function Page() {
 
         <section id="skills" aria-labelledby="do-title" className="mx-auto max-w-6xl border-t border-line px-5 py-28 md:px-12">
           <h2 id="do-title" className={heading}>What I do</h2>
-          <Bubbles />
-          <div className="mt-12 grid gap-14 md:grid-cols-3">
-            {services.map(([title, text]) => (
-              <Reveal key={title} className="space-y-4">
-                <h3 className="text-2xl font-black uppercase">{title}</h3>
-                <p className="leading-relaxed text-muted">{text}</p>
+          <p className="mt-6 max-w-[40ch] text-2xl font-medium leading-snug text-paper md:text-3xl">
+            I build the parts of a mobile app that have to keep working: live data, no signal, store releases.
+          </p>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {services.map((sv, i) => (
+              <Reveal key={sv.title} className="h-full">
+                <article className="service flex h-full flex-col rounded-3xl border border-line bg-panel p-7">
+                  <p data-num className="text-sm tracking-[0.25em] text-accent">{String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-5 text-2xl font-black uppercase leading-tight">{sv.title}</h3>
+                  <p className="mt-4 leading-relaxed text-muted">{sv.text}</p>
+                  <p className="mt-auto pt-6 text-xs uppercase tracking-[0.18em] text-muted">Seen in <span className="text-paper">{sv.seen}</span></p>
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {sv.tags.map((t) => (
+                      <li key={t} className="rounded-full border border-line px-3 py-1 text-xs text-paper">{t}</li>
+                    ))}
+                  </ul>
+                </article>
               </Reveal>
             ))}
           </div>
+          <h3 className={`${heading} mt-20`}>Technical strengths</h3>
           <SkillGroups />
+          <Bubbles />
         </section>
 
         <Timeline />
